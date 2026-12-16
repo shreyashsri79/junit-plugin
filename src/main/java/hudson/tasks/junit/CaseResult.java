@@ -26,6 +26,7 @@ package hudson.tasks.junit;
 import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import hudson.console.ConsoleNote;
 import hudson.model.Run;
 import hudson.tasks.test.AbstractTestResultAction;
 import hudson.tasks.test.TestResult;
@@ -628,7 +629,7 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
     }
 
     static String sanitizeStdio(String stdio) { // JENKINS-71139, JENKINS-21207
-        return stdio == null ? null : stdio.replace("\u0000", "^@");
+        return stdio == null ? null : ConsoleNote.removeNotes(stdio).replace("\u0000", "^@");
     }
 
     /**
