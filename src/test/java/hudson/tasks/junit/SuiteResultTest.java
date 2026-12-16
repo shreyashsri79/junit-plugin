@@ -505,6 +505,23 @@ class SuiteResultTest {
     }
 
     @Test
+    void estimatedStartTimeIncludesDurationOfTimestampedCase() throws Exception {
+        File xml = new File(tmp, "TEST-mixed-timestamps.xml");
+        FileUtils.writeStringToFile(xml, """
+                <testsuite name="Example" timestamp="1970-01-01T00:00:10Z">
+                    <testcase name="first" timestamp="1970-01-01T00:00:10Z" time="1.5"/>
+                    <testcase name="second" time="2"/>
+                    <testcase name="third" timestamp="1970-01-01T00:00:15Z" time="1"/>
+                </testsuite>
+                """, "UTF-8");
+
+        List<CaseResult> cases = parseOne(xml).getCases();
+        assertEquals(10_000L, cases.get(0).getStartTime());
+        assertEquals(11_500L, cases.get(1).getStartTime());
+        assertEquals(15_000L, cases.get(2).getStartTime());
+    }
+
+    @Test
     void testTestParseTimeMethod() {
         // Tests parseTime() with various valid and invalid datetimes
         SuiteResult emptyResult = new SuiteResult("Test parseTime", "", "", null);
