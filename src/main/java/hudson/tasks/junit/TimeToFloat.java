@@ -40,18 +40,19 @@ class TimeToFloat {
     }
 
     public float parse() {
+        float result = 0.0f;
         if (time != null) {
             time = time.replace(",", "");
             try {
-                return Float.parseFloat(time);
+                result = Float.parseFloat(time);
             } catch (NumberFormatException e) {
                 try {
-                    return new DecimalFormat().parse(time).floatValue();
+                    result = new DecimalFormat().parse(time).floatValue();
                 } catch (ParseException x) {
                     // hmm, don't know what this format is.
                 }
             }
         }
-        return 0.0f;
+        return Float.isNaN(result) ? 0.0f : result;
     }
 }
