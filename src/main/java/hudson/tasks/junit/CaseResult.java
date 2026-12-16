@@ -293,8 +293,8 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         }
         this.properties = properties;
         this.keepTestNames = keepTestNames;
-        this.flakyFailures = parseFlakyFailures(testCase);
-        this.rerunFailures = parseRerunFailures(testCase);
+        this.flakyFailures = parseFlakyFailures(testCase, stdioRetention);
+        this.rerunFailures = parseRerunFailures(testCase, stdioRetention);
     }
 
     public CaseResult(CaseResult src) {
@@ -352,7 +352,7 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         return Math.min(365.0f * 24 * 60 * 60, Math.max(0.0f, d));
     }
 
-    private static List<Failure> parseFlakyFailures(Element testCase) {
+    private static List<Failure> parseFlakyFailures(Element testCase, StdioRetention stdioRetention) {
         List<Failure> failures = new ArrayList<>();
         List<Element> flakyFailuresElements = testCase.elements("flakyFailure");
         if (flakyFailuresElements != null) {
@@ -360,15 +360,17 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
                 String message = flakyFailuresElement.attributeValue("message");
                 String type = flakyFailuresElement.attributeValue("type");
                 String stackTrace = flakyFailuresElement.elementText("stackTrace");
-                String stdout = flakyFailuresElement.elementText("system-out");
-                String stderr = flakyFailuresElement.elementText("system-err");
+                String stdout = fixNULs(
+                        possiblyTrimStdio(true, stdioRetention, flakyFailuresElement.elementText("system-out")));
+                String stderr = fixNULs(
+                        possiblyTrimStdio(true, stdioRetention, flakyFailuresElement.elementText("system-err")));
                 failures.add(new Failure(message, type, stackTrace, stdout, stderr));
             }
         }
         return failures;
     }
 
-    private static List<Failure> parseRerunFailures(Element testCase) {
+    private static List<Failure> parseRerunFailures(Element testCase, StdioRetention stdioRetention) {
         List<Failure> rerunFailures = new ArrayList<>();
         List<Element> rerunFailureElements = testCase.elements("rerunFailure");
         if (rerunFailureElements != null) {
@@ -376,8 +378,10 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
                 String message = rerunFailureElement.attributeValue("message");
                 String type = rerunFailureElement.attributeValue("type");
                 String stackTrace = rerunFailureElement.elementText("stackTrace");
-                String stdout = rerunFailureElement.elementText("system-out");
-                String stderr = rerunFailureElement.elementText("system-err");
+                String stdout =
+                        fixNULs(possiblyTrimStdio(true, stdioRetention, rerunFailureElement.elementText("system-out")));
+                String stderr =
+                        fixNULs(possiblyTrimStdio(true, stdioRetention, rerunFailureElement.elementText("system-err")));
                 rerunFailures.add(new Failure(message, type, stackTrace, stdout, stderr));
             }
         }
