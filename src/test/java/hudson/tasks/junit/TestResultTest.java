@@ -353,6 +353,29 @@ public class TestResultTest {
     }
 
     @Test
+    void nanDurationsDoNotInvalidateReportTotal() throws Exception {
+        File report = new File(tmp, "report.xml");
+        Files.writeString(report.toPath(), """
+                <testsuites>
+                  <testsuite name="Summed">
+                    <testcase name="unknown" time="NaN"/>
+                    <testcase name="measured" time="1.5"/>
+                  </testsuite>
+                  <testsuite name="Explicit" time="NaN">
+                    <testcase name="other"/>
+                  </testsuite>
+                </testsuites>
+                """);
+        TestResult result = new TestResult();
+        result.parse(report);
+        result.tally();
+
+        assertEquals(1.5f, result.getDuration());
+        assertEquals(0.0f, result.getSuite("Summed").getCase("Summed.unknown").getDuration());
+        assertEquals(0.0f, result.getSuite("Explicit").getDuration());
+    }
+
+    @Test
     void testStartTimes() throws Exception {
         // Tests that start times are as expected for file with a mix of valid,
         // invalid, and unspecified timestamps.
