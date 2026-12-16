@@ -452,6 +452,31 @@ class SuiteResultTest {
         }
     }
 
+    @Issue("JENKINS-21207")
+    @Test
+    void stripsConsoleNotesFromStdio() throws Exception {
+        File xml = new File(tmp, "TEST-console-notes.xml");
+        String note = "&#x1B;[8mha:YWJj&#x1B;[0m";
+        FileUtils.writeStringToFile(
+                xml,
+                "<?xml version='1.1'?><testsuite name='suite'>"
+                        + "<testcase name='test'>"
+                        + "<system-out>case " + note + "out</system-out>"
+                        + "<system-err>case " + note + "err</system-err>"
+                        + "</testcase>"
+                        + "<system-out>suite " + note + "out</system-out>"
+                        + "<system-err>suite " + note + "err</system-err>"
+                        + "</testsuite>",
+                "UTF-8");
+
+        SuiteResult suite = parseOne(xml);
+        assertEquals("suite out", suite.getStdout());
+        assertEquals("suite err", suite.getStderr());
+        CaseResult test = suite.getCases().get(0);
+        assertEquals("case out", test.getStdout());
+        assertEquals("case err", test.getStderr());
+    }
+
     @Issue("JENKINS-71139")
     @Test
     void stdioNull() throws Exception {
