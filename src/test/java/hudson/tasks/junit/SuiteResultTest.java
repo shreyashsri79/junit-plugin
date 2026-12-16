@@ -23,6 +23,7 @@
  */
 package hudson.tasks.junit;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -179,6 +180,44 @@ class SuiteResultTest {
         } finally {
             dest.delete();
         }
+    }
+
+    @Issue("https://github.com/jenkinsci/junit-plugin/issues/593")
+    @Test
+    void testRepeatedTestCaseStdio() throws Exception {
+        File xml = new File(tmp, "TEST-repeated-stdio.xml");
+        FileUtils.writeStringToFile(xml, """
+                <testsuite name="Example">
+                  <testcase name="test">
+                    <system-out>one</system-out>
+                    <system-err>red</system-err>
+                    <system-out><![CDATA[two]]></system-out>
+                    <system-err><![CDATA[blue]]></system-err>
+                  </testcase>
+                </testsuite>
+                """, "UTF-8");
+
+        CaseResult result = parseOne(xml, StdioRetention.ALL).getCases().get(0);
+        assertAll(() -> assertEquals("onetwo", result.getStdout()), () -> assertEquals("redblue", result.getStderr()));
+    }
+
+    @Test
+    void testOnlyMissingTestCaseStdioFallsBackToSuite() throws Exception {
+        File xml = new File(tmp, "TEST-stdio-fallback.xml");
+        FileUtils.writeStringToFile(xml, """
+                <testsuite name="Example">
+                  <testcase name="test">
+                    <flakyFailure><system-out>earlier attempt</system-out></flakyFailure>
+                    <system-err/>
+                  </testcase>
+                  <system-out>suite output</system-out>
+                  <system-err>suite error</system-err>
+                </testsuite>
+                """, "UTF-8");
+
+        CaseResult result = parseOne(xml, StdioRetention.ALL).getCases().get(0);
+        assertEquals("suite output", result.getStdout());
+        assertEquals("", result.getStderr());
     }
 
     @Issue("JENKINS-6516")
