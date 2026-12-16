@@ -23,6 +23,7 @@
  */
 package hudson.tasks.junit;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -45,6 +46,8 @@ import org.apache.tools.ant.DirectoryScanner;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.jvnet.hudson.test.Issue;
+import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 import org.xmlunit.builder.DiffBuilder;
 import org.xmlunit.diff.Diff;
 import org.xmlunit.diff.Difference;
@@ -160,6 +163,43 @@ public class TestResultTest {
 
         // check duration: 157.980 (TestSuite_a1.xml) and 15.000 (TestSuite_a2.xml) = 172.98
         assertEquals(172.98, testResult.getDuration(), 0.1, "Wrong duration for test result");
+    }
+
+    @Test
+    @WithJenkins // Freezing a failed case looks up the configured test result storage.
+    void testFreezeCountsCasesMergedIntoFrozenSuiteOnce(JenkinsRule rule) throws IOException {
+        File first = new File(tmp, "first.xml");
+        File second = new File(tmp, "second.xml");
+        Files.writeString(
+                first.toPath(),
+                """
+                <testsuite name="S">
+                    <testcase classname="TestFoo" name="a"/>
+                </testsuite>
+                """);
+        Files.writeString(
+                second.toPath(),
+                """
+                <testsuite name="S">
+                    <testcase classname="TestFoo" name="b"><failure>failed</failure></testcase>
+                </testsuite>
+                """);
+
+        TestResult testResult = new TestResult();
+        testResult.parse(first, null);
+        testResult.freeze(null);
+        assertEquals(1, testResult.getTotalCount());
+        assertEquals(0, testResult.getFailCount());
+
+        testResult.parse(second, null);
+        testResult.freeze(null);
+        assertAll(() -> assertEquals(2, testResult.getTotalCount()), () -> assertEquals(1, testResult.getFailCount()));
+        assertEquals(1, testResult.getSuites("S").size());
+        assertEquals("b", testResult.getFailedTests().get(0).getName());
+
+        testResult.freeze(null);
+        assertEquals(2, testResult.getTotalCount());
+        assertEquals(1, testResult.getFailCount());
     }
 
     @Issue("JENKINS-41134")
