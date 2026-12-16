@@ -708,7 +708,11 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
      * the test has neither passed nor failed, it was never run.
      */
     private static boolean isMarkedAsSkipped(Element testCase) {
-        return testCase.element("skipped") != null;
+        // GoogleTest marks disabled tests with status="notrun" instead of a <skipped> element.
+        return testCase.element("skipped") != null
+                || ("notrun".equals(testCase.attributeValue("status"))
+                        && testCase.element("failure") == null
+                        && testCase.element("error") == null);
     }
 
     /**
