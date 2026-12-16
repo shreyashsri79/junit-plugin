@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Shopping cart" tests="4" failures="1" errors="0" skipped="2">
+    <testcase classname="features.cart" name="Add an item" status="passed"/>
+    <testcase classname="features.cart" name="Update quantity" status="failed">
+        <failure type="AssertionError" message="Expected two items">Expected two items</failure>
+    </testcase>
+    <testcase classname="features.cart" name="Remove an item" status="untested"/>
+    <testcase classname="features.cart" name="Empty the cart" status="untested"/>
+</testsuite>
