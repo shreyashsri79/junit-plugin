@@ -110,6 +110,7 @@ public final class SuiteResult implements Serializable {
 
     private transient Map<String, CaseResult> casesByName;
     private transient hudson.tasks.junit.TestResult parent;
+    private transient int frozenCaseCount;
 
     @Deprecated
     SuiteResult(String name, String stdout, String stderr) {
@@ -762,26 +763,27 @@ public final class SuiteResult implements Serializable {
         return result;
     }
 
-    /** KLUGE. We have to call this to prevent freeze()
-     * from calling c.freeze() on all its children,
-     * because that in turn calls c.getOwner(),
-     * which requires a non-null parent.
-     * @param parent
+    /**
+     * A parent assigned by tally() has already counted all current cases.
+     * Detaching the suite lets a new parent count them again.
      */
     public void setParent(hudson.tasks.junit.TestResult parent) {
         this.parent = parent;
+        frozenCaseCount = parent == null ? 0 : cases.size();
     }
 
-    /*package*/ boolean freeze(hudson.tasks.junit.TestResult owner) {
-        if (this.parent != null) {
-            return false; // already frozen
+    /** Freeze and return only the cases added since the last freeze or tally. */
+    List<CaseResult> freeze(hudson.tasks.junit.TestResult owner) {
+        if (parent != null && frozenCaseCount >= cases.size()) {
+            return List.of();
         }
 
-        this.parent = owner;
-        for (CaseResult c : cases) {
+        List<CaseResult> newCases = parent == null ? cases : cases.subList(frozenCaseCount, cases.size());
+        setParent(owner);
+        for (CaseResult c : newCases) {
             c.freeze(this);
         }
-        return true;
+        return newCases;
     }
 
     /**
