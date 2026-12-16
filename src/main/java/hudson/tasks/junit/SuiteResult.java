@@ -468,7 +468,7 @@ public final class SuiteResult implements Serializable {
             addCase(new CaseResult(this, suite, "<init>", stdioRetention, keepProperties, keepTestNames));
         }
 
-        // offset for start time of cases if none is case timestamp is not specified
+        // Estimate missing timestamps from the suite start and the durations of all preceding cases.
         long caseStartOffset = 0;
         List<Element> testCases = suite.elements("testcase");
         for (Element e : testCases) {
@@ -493,16 +493,13 @@ public final class SuiteResult implements Serializable {
 
             CaseResult caze = new CaseResult(this, e, classname, stdioRetention, keepProperties, keepTestNames);
 
-            // If timestamp is present for <testcase> set startTime of new CaseResult.
             String caseStart = e.attributeValue("timestamp");
             if (caseStart != null && !caseStart.equals("")) {
                 caze.setStartTime(parseTime(caseStart));
-            }
-            // Else estimate start time using sum of previous case durations in suite
-            else if (startTime != -1) {
+            } else if (startTime != -1) {
                 caze.setStartTime(startTime + caseStartOffset);
-                caseStartOffset += (long) (caze.getDuration() * 1000);
             }
+            caseStartOffset += (long) (caze.getDuration() * 1000);
             addCase(caze);
         }
 
