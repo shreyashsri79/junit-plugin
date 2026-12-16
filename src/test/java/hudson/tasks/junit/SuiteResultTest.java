@@ -23,7 +23,9 @@
  */
 package hudson.tasks.junit;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -502,6 +504,25 @@ class SuiteResultTest {
         assertEquals(22.0f, results.get(1).getDuration(), 2); // sum of test cases time
         assertEquals(40.0f, results.get(2).getDuration(), 2); // testsuit time
         assertEquals(20.0f, results.get(3).getDuration(), 2); // sum of test cases time
+    }
+
+    @Test
+    void testNaNDurations() throws Exception {
+        File xml = new File(tmp, "TEST-nan.xml");
+        FileUtils.writeStringToFile(xml, """
+                <testsuite name="suite" time="NaN">
+                    <testcase name="test" classname="Example" time="NaN"/>
+                </testsuite>
+                """, "UTF-8");
+
+        SuiteResult suite = parseOne(xml);
+        float suiteDuration = suite.getDuration();
+        float caseDuration = suite.getCases().get(0).getDuration();
+        assertAll(
+                () -> assertEquals(0.0f, suiteDuration, "Suite duration"),
+                () -> assertEquals(0.0f, caseDuration, "Case duration"),
+                () -> assertFalse(Float.isNaN(suiteDuration)),
+                () -> assertFalse(Float.isNaN(caseDuration)));
     }
 
     @Test
