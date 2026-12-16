@@ -35,9 +35,12 @@ import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.io.Writer;
 import java.net.URISyntaxException;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.io.FileUtils;
+import org.dom4j.DocumentHelper;
+import org.dom4j.Element;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.jvnet.hudson.test.Issue;
@@ -449,6 +452,45 @@ class SuiteResultTest {
             }
         } finally {
             data.delete();
+        }
+    }
+
+    @Test
+    void trimsFlakyAndRerunFailureStdio() throws Exception {
+        File report = new File(tmp, "failures.xml");
+        String output = "x".repeat(200_000);
+        Files.writeString(report.toPath(), """
+                <testsuite name="suite">
+                  <testcase name="test">
+                    <flakyFailure><system-out>%1$s</system-out><system-err>%1$s</system-err></flakyFailure>
+                    <rerunFailure><system-out>%1$s</system-out><system-err>%1$s</system-err></rerunFailure>
+                  </testcase>
+                </testsuite>
+                """.formatted(output));
+
+        CaseResult test = parseOne(report, StdioRetention.NONE).getCases().get(0);
+        for (Failure failure :
+                List.of(test.getFlakyFailures().get(0), test.getRerunFailures().get(0))) {
+            assertTrue(failure.stdout().contains("[truncated 100000 chars]"));
+            assertTrue(failure.stderr().contains("[truncated 100000 chars]"));
+        }
+    }
+
+    @Test
+    void replacesNulsInFlakyAndRerunFailureStdio() {
+        // XML cannot encode NUL, so supply it directly to the parser in the DOM.
+        Element testCase = DocumentHelper.createElement("testcase").addAttribute("name", "test");
+        for (String name : List.of("flakyFailure", "rerunFailure")) {
+            Element failure = testCase.addElement(name);
+            failure.addElement("system-out").setText("out\0put");
+            failure.addElement("system-err").setText("err\0or");
+        }
+
+        CaseResult test = new CaseResult(null, testCase, "Test", StdioRetention.NONE, false, false);
+        for (Failure failure :
+                List.of(test.getFlakyFailures().get(0), test.getRerunFailures().get(0))) {
+            assertEquals("out^@put", failure.stdout());
+            assertEquals("err^@or", failure.stderr());
         }
     }
 
