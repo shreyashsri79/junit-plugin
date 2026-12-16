@@ -1216,21 +1216,20 @@ public final class TestResult extends MetaTabulatedResult {
         }
 
         for (SuiteResult s : suites) {
-            if (!s.freeze(this)) { // this is disturbing: has-a-parent is conflated with has-been-counted
-                continue;
+            if (s.getParent() == null) {
+                suitesByName.merge(
+                        s.getName(),
+                        Collections.singleton(s),
+                        (a, b) -> Stream.concat(a.stream(), b.stream()).collect(Collectors.toList()));
+
+                if (s.getNodeId() != null) {
+                    addSuiteByNode(s);
+                }
             }
 
-            suitesByName.merge(
-                    s.getName(),
-                    Collections.singleton(s),
-                    (a, b) -> Stream.concat(a.stream(), b.stream()).collect(Collectors.toList()));
-
-            if (s.getNodeId() != null) {
-                addSuiteByNode(s);
-            }
-
-            totalTests += s.getCases().size();
-            for (CaseResult cr : s.getCases()) {
+            List<CaseResult> newCases = s.freeze(this);
+            totalTests += newCases.size();
+            for (CaseResult cr : newCases) {
                 if (cr.isSkipped()) {
                     skippedTestsCounter++;
                     if (skippedTests != null) {
