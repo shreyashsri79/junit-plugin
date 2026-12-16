@@ -23,6 +23,7 @@
  */
 package hudson.tasks.junit;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -155,6 +156,23 @@ class SuiteResultTest {
         assertEquals(
                 "this normally has the string like, expected mullet, but got bream",
                 cases.get(0).getErrorDetails());
+    }
+
+    @Issue("GH-1108")
+    @Test
+    void googleTestDisabledCasesAreSkipped() throws Exception {
+        TestResult result = new TestResult();
+        result.parse(getDataFile("gtest-disabled.xml"), null);
+        result.tally();
+        assertAll(() -> assertEquals(2, result.getSkipCount()), () -> assertEquals(1, result.getPassCount()));
+
+        XmlFile file = new XmlFile(TestResultAction.XSTREAM, new File(tmp, "junitResult.xml"));
+        file.write(result);
+        TestResult restored = new TestResult();
+        restored.parse(file);
+        restored.tally();
+        assertEquals(2, restored.getSkipCount());
+        assertEquals(1, restored.getPassCount());
     }
 
     @Test
