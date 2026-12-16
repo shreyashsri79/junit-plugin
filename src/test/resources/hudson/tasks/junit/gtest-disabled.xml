@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="AllTests" tests="3" failures="0" disabled="2" errors="0" time="0.001">
+  <testsuite name="Object" tests="3" failures="0" disabled="2" errors="0" time="0.001">
+    <testcase name="DISABLED_X" status="notrun" time="0" classname="Object"/>
+    <testcase name="DISABLED_Y" status="notrun" time="0" classname="Object"/>
+    <testcase name="Z" status="run" time="0.001" classname="Object"/>
+  </testsuite>
+</testsuites>
