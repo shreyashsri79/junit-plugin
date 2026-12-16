@@ -122,8 +122,7 @@ public final class SuiteResult implements Serializable {
     public SuiteResult(
             String name, String stdout, String stderr, @CheckForNull PipelineTestDetails pipelineTestDetails) {
         this.name = name;
-        this.stderr = CaseResult.fixNULs(stderr);
-        this.stdout = CaseResult.fixNULs(stdout);
+        setStdio(stdout, stderr);
         // runId is generally going to be not null, but we only care about it if both it and nodeId are not null.
         if (pipelineTestDetails != null && pipelineTestDetails.getNodeId() != null) {
             this.nodeId = pipelineTestDetails.getNodeId();
@@ -206,10 +205,10 @@ public final class SuiteResult implements Serializable {
                         parseEnclosingBlockNames(r, reader, context, ver);
                         break;
                     case "stdout":
-                        r.stdout = reader.getElementText();
+                        r.stdout = CaseResult.sanitizeStdio(reader.getElementText());
                         break;
                     case "stderr":
-                        r.stderr = reader.getElementText();
+                        r.stderr = CaseResult.sanitizeStdio(reader.getElementText());
                         break;
                     case "properties":
                         r.properties = new HashMap<>();
@@ -525,8 +524,7 @@ public final class SuiteResult implements Serializable {
             }
         }
 
-        this.stdout = CaseResult.fixNULs(stdout);
-        this.stderr = CaseResult.fixNULs(stderr);
+        setStdio(stdout, stderr);
 
         // parse properties
         Map<String, String> properties = new HashMap<String, String>();
@@ -633,8 +631,8 @@ public final class SuiteResult implements Serializable {
 
     /** Sets the output, once known; e.g. as how much of it is kept depends on the cases. */
     void setStdio(@CheckForNull String stdout, @CheckForNull String stderr) {
-        this.stdout = CaseResult.fixNULs(stdout);
-        this.stderr = CaseResult.fixNULs(stderr);
+        this.stdout = CaseResult.sanitizeStdio(stdout);
+        this.stderr = CaseResult.sanitizeStdio(stderr);
     }
 
     /**
