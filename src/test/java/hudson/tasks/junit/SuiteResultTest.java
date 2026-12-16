@@ -540,6 +540,18 @@ class SuiteResultTest {
         assertEquals(0, cr.getProperties().size());
     }
 
+    @Issue("GH-262")
+    @Test
+    void behaveUntestedCasesAreSkipped() throws Exception {
+        TestResult result = new TestResult();
+        result.parse(getDataFile("behave-untested.xml"), null);
+        result.tally();
+
+        assertEquals(2, result.getSkipCount());
+        assertEquals(1, result.getPassCount());
+        assertEquals(1, result.getFailCount());
+    }
+
     @Test
     void testOmittedSuiteNameAndCaseAttributes() throws Exception {
         File xml = new File(tmp, "TEST-omitted.xml");
