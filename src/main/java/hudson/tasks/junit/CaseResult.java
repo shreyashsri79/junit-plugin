@@ -26,6 +26,7 @@ package hudson.tasks.junit;
 import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import hudson.console.ConsoleNote;
 import hudson.model.Run;
 import hudson.tasks.test.AbstractTestResultAction;
 import hudson.tasks.test.TestResult;
@@ -199,8 +200,8 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         this.errorStackTrace = stacktrace;
         this.errorDetails = errorDetails;
         this.parent = parent;
-        this.stdout = fixNULs(stdout);
-        this.stderr = fixNULs(stderr);
+        this.stdout = sanitizeStdio(stdout);
+        this.stderr = sanitizeStdio(stderr);
         this.duration = duration;
         this.startTime = -1;
 
@@ -271,8 +272,8 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         skippedMessage = getSkippedMessage(testCase);
         @SuppressWarnings("LeakingThisInConstructor")
         Collection<CaseResult> _this = Collections.singleton(this);
-        stdout = fixNULs(possiblyTrimStdio(_this, stdioRetention, collectStdio(testCase, "system-out")));
-        stderr = fixNULs(possiblyTrimStdio(_this, stdioRetention, collectStdio(testCase, "system-err")));
+        stdout = sanitizeStdio(possiblyTrimStdio(_this, stdioRetention, collectStdio(testCase, "system-out")));
+        stderr = sanitizeStdio(possiblyTrimStdio(_this, stdioRetention, collectStdio(testCase, "system-err")));
 
         // parse properties
         Map<String, String> properties = new HashMap<String, String>();
@@ -453,10 +454,10 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
                         r.skippedSince = skippedSince > 0 ? skippedSince : null;
                         break;
                     case "stdout":
-                        r.stdout = reader.getElementText();
+                        r.stdout = sanitizeStdio(reader.getElementText());
                         break;
                     case "stderr":
-                        r.stderr = reader.getElementText();
+                        r.stderr = sanitizeStdio(reader.getElementText());
                         break;
                     case "properties":
                         r.properties = new HashMap<>();
@@ -647,8 +648,8 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         this.isProperFailure = properFailure;
     }
 
-    static String fixNULs(String stdio) { // JENKINS-71139
-        return stdio == null ? null : stdio.replace("\u0000", "^@");
+    static String sanitizeStdio(String stdio) { // JENKINS-71139, JENKINS-21207
+        return stdio == null ? null : ConsoleNote.removeNotes(stdio).replace("\u0000", "^@");
     }
 
     /**
