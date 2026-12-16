@@ -708,7 +708,11 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
      * the test has neither passed nor failed, it was never run.
      */
     private static boolean isMarkedAsSkipped(Element testCase) {
-        return testCase.element("skipped") != null;
+        // behave marks scenarios that never ran with status="untested" instead of a <skipped> element.
+        return testCase.element("skipped") != null
+                || ("untested".equals(testCase.attributeValue("status"))
+                        && testCase.element("failure") == null
+                        && testCase.element("error") == null);
     }
 
     /**
