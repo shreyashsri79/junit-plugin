@@ -271,8 +271,8 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         skippedMessage = getSkippedMessage(testCase);
         @SuppressWarnings("LeakingThisInConstructor")
         Collection<CaseResult> _this = Collections.singleton(this);
-        stdout = fixNULs(possiblyTrimStdio(_this, stdioRetention, testCase.elementText("system-out")));
-        stderr = fixNULs(possiblyTrimStdio(_this, stdioRetention, testCase.elementText("system-err")));
+        stdout = fixNULs(possiblyTrimStdio(_this, stdioRetention, collectStdio(testCase, "system-out")));
+        stderr = fixNULs(possiblyTrimStdio(_this, stdioRetention, collectStdio(testCase, "system-err")));
 
         // parse properties
         Map<String, String> properties = new HashMap<String, String>();
@@ -350,6 +350,22 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
 
     public static float clampDuration(float d) {
         return Math.min(365.0f * 24 * 60 * 60, Math.max(0.0f, d));
+    }
+
+    @CheckForNull
+    private static String collectStdio(Element testCase, String elementName) {
+        List<Element> elements = testCase.elements(elementName);
+        if (elements.isEmpty()) {
+            return null; // Fall back to suite output only when the element is absent.
+        }
+        if (elements.size() == 1) {
+            return elements.get(0).getText();
+        }
+        StringBuilder text = new StringBuilder();
+        for (Element element : elements) {
+            text.append(element.getText());
+        }
+        return text.toString();
     }
 
     private static List<Failure> parseFlakyFailures(Element testCase, StdioRetention stdioRetention) {
