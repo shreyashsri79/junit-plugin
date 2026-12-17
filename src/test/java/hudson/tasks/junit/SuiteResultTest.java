@@ -576,4 +576,22 @@ class SuiteResultTest {
         assertEquals("pkg", qualified.getPackageName());
         assertEquals("QualifiedTest", qualified.getSimpleName());
     }
+
+    @Test
+    void timestampWithOffsetWithoutColon() throws Exception {
+        long expected = 1705312800000L; // 2024-01-15T10:00:00Z
+        assertEquals(expected, startTimeOf("2024-01-15T10:00:00Z"));
+        assertEquals(expected, startTimeOf("2024-01-15T11:00:00+0100"));
+        assertEquals(expected, startTimeOf("2024-01-15T11:00:00 +0100"));
+        assertEquals(expected, startTimeOf("2024-01-15T05:00:00-0500"));
+    }
+
+    private long startTimeOf(String timestamp) throws Exception {
+        File xml = new File(tmp, "TEST-timestamp.xml");
+        FileUtils.writeStringToFile(
+                xml,
+                "<testsuite name=\"s\" timestamp=\"" + timestamp + "\"><testcase classname=\"c\" name=\"t\"/></testsuite>",
+                "UTF-8");
+        return parseOne(xml).getStartTime();
+    }
 }
