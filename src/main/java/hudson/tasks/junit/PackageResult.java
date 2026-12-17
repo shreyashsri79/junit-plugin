@@ -47,7 +47,7 @@ public final class PackageResult extends MetaTabulatedResult implements Comparab
     private final String packageName;
     private transient String safeName;
     /**
-     * All {@link ClassResult}s keyed by their short name.
+     * All {@link ClassResult}s keyed by their unique safe name.
      */
     private final Map<String, ClassResult> classes = new TreeMap<>();
 
@@ -85,6 +85,10 @@ public final class PackageResult extends MetaTabulatedResult implements Comparab
         }
         Collection<PackageResult> siblings = parent == null ? Collections.emptyList() : parent.getChildren();
         return safeName = uniquifyName(siblings, safe(getName()));
+    }
+
+    void setSafeName(String safeName) {
+        this.safeName = safeName;
     }
 
     /**
@@ -282,10 +286,18 @@ public final class PackageResult extends MetaTabulatedResult implements Comparab
     }
 
     public void add(CaseResult r) {
-        String n = r.getSimpleName(), sn = safe(n);
-        ClassResult c = getClassResult(sn);
+        String name = r.getSimpleName();
+        String base = safe(name);
+        String key = base;
+        ClassResult c = getClassResult(key);
+        for (int i = 2; c != null && !name.equals(c.getName()); i++) {
+            key = base + '_' + i;
+            c = getClassResult(key);
+        }
         if (c == null) {
-            classes.put(sn, c = new ClassResult(this, n));
+            c = new ClassResult(this, name);
+            c.setSafeName(key);
+            classes.put(key, c);
         }
         c.add(r);
         duration += r.getDuration();
