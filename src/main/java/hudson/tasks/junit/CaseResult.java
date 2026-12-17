@@ -377,9 +377,9 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
                 String message = flakyFailuresElement.attributeValue("message");
                 String type = flakyFailuresElement.attributeValue("type");
                 String stackTrace = flakyFailuresElement.elementText("stackTrace");
-                String stdout = fixNULs(
+                String stdout = sanitizeStdio(
                         possiblyTrimStdio(true, stdioRetention, flakyFailuresElement.elementText("system-out")));
-                String stderr = fixNULs(
+                String stderr = sanitizeStdio(
                         possiblyTrimStdio(true, stdioRetention, flakyFailuresElement.elementText("system-err")));
                 failures.add(new Failure(message, type, stackTrace, stdout, stderr));
             }
@@ -396,9 +396,9 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
                 String type = rerunFailureElement.attributeValue("type");
                 String stackTrace = rerunFailureElement.elementText("stackTrace");
                 String stdout =
-                        fixNULs(possiblyTrimStdio(true, stdioRetention, rerunFailureElement.elementText("system-out")));
+                        sanitizeStdio(possiblyTrimStdio(true, stdioRetention, rerunFailureElement.elementText("system-out")));
                 String stderr =
-                        fixNULs(possiblyTrimStdio(true, stdioRetention, rerunFailureElement.elementText("system-err")));
+                        sanitizeStdio(possiblyTrimStdio(true, stdioRetention, rerunFailureElement.elementText("system-err")));
                 rerunFailures.add(new Failure(message, type, stackTrace, stdout, stderr));
             }
         }
