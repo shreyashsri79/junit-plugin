@@ -576,4 +576,20 @@ class SuiteResultTest {
         assertEquals("pkg", qualified.getPackageName());
         assertEquals("QualifiedTest", qualified.getSimpleName());
     }
+
+    @Test
+    void emptyClassnameFallsBackLikeMissingClassname() throws Exception {
+        File xml = new File(tmp, "TEST-emptyclass.xml");
+        FileUtils.writeStringToFile(
+                xml,
+                "<testsuite name=\"pkg.Suite\">"
+                        + "<testcase classname=\"\" name=\"t\"/>"
+                        + "</testsuite>",
+                "UTF-8");
+
+        CaseResult c = parseOne(xml).getCases().get(0);
+        assertEquals("pkg.Suite", c.getClassName());
+        assertEquals("pkg.Suite.t", c.getFullName());
+        assertEquals("pkg", c.getPackageName());
+    }
 }
