@@ -480,7 +480,7 @@ public final class SuiteResult implements Serializable {
             // also test if the testsuite element has a package name that can be used
             // as the class name instead of the file name which is default.
             String classname = e.attributeValue("classname");
-            if (classname == null) {
+            if (classname == null || classname.isEmpty()) {
                 classname = suite.attributeValue("name");
             }
 
