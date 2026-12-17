@@ -605,6 +605,18 @@ class SuiteResultTest {
         assertNotNull(result.getErrorStackTrace());
     }
 
+    @Test
+    void suiteErrorUsesSuiteClassAndInitName() throws Exception {
+        File xml = new File(tmp, "TEST-init.xml");
+        Files.writeString(xml.toPath(), "<testsuite name='pkg.Example'><error message='x'>trace</error></testsuite>");
+
+        CaseResult result = parseOne(xml).getCases().get(0);
+        assertAll(
+                () -> assertEquals("pkg.Example", result.getClassName()),
+                () -> assertEquals("<init>", result.getName()),
+                () -> assertEquals("pkg.Example.<init>", result.getFullName()));
+    }
+
     @Issue("JENKINS-6545")
     @Test
     void testParseNestedTestSuites() throws Exception {
