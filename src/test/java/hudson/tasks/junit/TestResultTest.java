@@ -81,6 +81,22 @@ public class TestResultTest {
         assertEquals(3366, testCaseCount, "Wrong number of test cases");
     }
 
+    @Test
+    void malformedXmlFailureRetainsPipelineNode() throws Exception {
+        File report = new File(tmp, "malformed.xml");
+        Files.writeString(report.toPath(), "<testsuite>");
+        String node = "42";
+        PipelineTestDetails details = new PipelineTestDetails();
+        details.setNodeId(node);
+
+        TestResult result = new TestResult();
+        result.parse(report, details);
+        result.tally();
+
+        assertEquals(1, result.getFailCount());
+        assertEquals(1, result.getResultByNode(node).getFailCount());
+    }
+
     /**
      * This test verifies compatibility of JUnit test results persisted to
      * XML prior to the test code refactoring.
