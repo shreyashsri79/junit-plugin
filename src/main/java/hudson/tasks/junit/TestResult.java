@@ -699,7 +699,7 @@ public final class TestResult extends MetaTabulatedResult {
                                 + "Is this really a JUnit report file? Your configuration must be matching too many files",
                         e);
             } else {
-                SuiteResult sr = new SuiteResult(reportFile.getName(), "", "", null);
+                SuiteResult sr = new SuiteResult(reportFile.getName(), "", "", pipelineTestDetails);
                 StringWriter writer = new StringWriter();
                 e.printStackTrace(new PrintWriter(writer));
                 String error =
