@@ -791,11 +791,12 @@ public final class SuiteResult implements Serializable {
      */
     public long parseTime(String time) {
         try {
+            time = time.replace(" ", "").replaceFirst("([+-]\\d{2})(\\d{2})$", "$1:$2");
             // if time is not in supported format due to missing zulu and offset
             if (time.charAt(time.length() - 1) != 'Z' && !time.contains("+") && time.lastIndexOf("-") <= 7) {
                 time += 'Z';
             }
-            OffsetDateTime odt = OffsetDateTime.parse(time.replace(" ", ""));
+            OffsetDateTime odt = OffsetDateTime.parse(time);
             return odt.toInstant().toEpochMilli();
         } catch (Exception e) {
             // If time format causes error in parsing print message and return -1
