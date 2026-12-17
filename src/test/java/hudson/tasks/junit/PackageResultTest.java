@@ -49,8 +49,12 @@ class PackageResultTest {
     private File tmp;
 
     private TestResult parse() throws Exception {
+        return parse(REPORT);
+    }
+
+    private TestResult parse(String xml) throws Exception {
         File report = File.createTempFile("TEST-report-", ".xml", tmp);
-        Files.writeString(report.toPath(), REPORT, StandardCharsets.UTF_8);
+        Files.writeString(report.toPath(), xml, StandardCharsets.UTF_8);
         TestResult result = new TestResult();
         result.parse(report, null);
         result.tally();
@@ -60,6 +64,50 @@ class PackageResultTest {
     @Test
     void everyResultIsFoundByItsOwnId() throws Exception {
         TestResult result = parse();
+        assertEveryResultIsFoundByItsOwnId(result, 10);
+        assertNotNull(
+                result.byPackage("com.example").getClassResult("LoginTest").getCaseResult("testLoginTestFailure_2"));
+        assertNotNull(result.byPackage("io").getClassResult("FooTest").getCaseResult("test_path_with_slashes_"));
+        assertNotNull(result.byPackage("(root)"));
+    }
+
+    @Test
+    void keepsClassesAndPackagesWithCollidingSafeNamesSeparate() throws Exception {
+        TestResult result = parse("""
+                <testsuite name="collisions" tests="4">
+                  <testcase classname="p.Foo#1" name="testOne"/>
+                  <testcase classname="p.Foo_1" name="testTwo"/>
+                  <testcase classname="q#r.Bar" name="testThree"/>
+                  <testcase classname="q_r.Bar" name="testFour"/>
+                </testsuite>
+                """);
+
+        assertEquals(3, result.getChildren().size());
+        PackageResult p = result.byPackage("p");
+        assertEquals(2, p.getTotalCount());
+        assertEquals(2, p.getChildren().size());
+        ClassResult firstClass = p.getClassResult("Foo_1");
+        ClassResult secondClass = p.getClassResult("Foo_1_2");
+        assertEquals("Foo#1", firstClass.getName());
+        assertEquals("Foo_1", secondClass.getName());
+        assertEquals(1, firstClass.getTotalCount());
+        assertEquals(1, secondClass.getTotalCount());
+
+        PackageResult firstPackage = result.byPackage("q_r");
+        PackageResult secondPackage = result.byPackage("q_r_2");
+        assertEquals("q#r", firstPackage.getName());
+        assertEquals("q_r", secondPackage.getName());
+        assertEquals(1, firstPackage.getTotalCount());
+        assertEquals(1, secondPackage.getTotalCount());
+
+        // Read the suffixed names first to check that lookup order cannot change the URLs.
+        assertEquals("Foo_1_2", secondClass.getSafeName());
+        assertEquals("q_r_2", secondPackage.getSafeName());
+        assertEveryResultIsFoundByItsOwnId(result, 4);
+    }
+
+    private static void assertEveryResultIsFoundByItsOwnId(TestResult result, int expectedCases) {
+        assertEquals(expectedCases, result.getTotalCount());
         int cases = 0;
         for (PackageResult pkg : result.getChildren()) {
             assertSame(pkg, result.findCorrespondingResult(pkg.getId()), pkg.getId());
@@ -71,11 +119,7 @@ class PackageResultTest {
                 }
             }
         }
-        assertEquals(10, cases);
-        assertNotNull(
-                result.byPackage("com.example").getClassResult("LoginTest").getCaseResult("testLoginTestFailure_2"));
-        assertNotNull(result.byPackage("io").getClassResult("FooTest").getCaseResult("test_path_with_slashes_"));
-        assertNotNull(result.byPackage("(root)"));
+        assertEquals(expectedCases, cases);
     }
 
     @Test
