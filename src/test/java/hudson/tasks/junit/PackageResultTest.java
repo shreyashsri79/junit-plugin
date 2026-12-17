@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -59,6 +60,33 @@ class PackageResultTest {
         result.parse(report, null);
         result.tally();
         return result;
+    }
+
+    @Test
+    void literalNameAvoidsAnAlreadyGeneratedSuffix() throws Exception {
+        assertSafeNamesAndLookup("a_b", "a b", "a_b_2", List.of("a_b", "a_b_2", "a_b_2_2"));
+    }
+
+    @Test
+    void generatedSuffixSkipsAnAlreadyTakenLiteralName() throws Exception {
+        assertSafeNamesAndLookup("a_b_2", "a_b", "a b", List.of("a_b_2", "a_b", "a_b_3"));
+    }
+
+    private void assertSafeNamesAndLookup(String first, String second, String third, List<String> expected)
+            throws Exception {
+        TestResult result = parse("""
+                <testsuite name="com.example.NameTest" tests="3">
+                  <testcase classname="com.example.NameTest" name="%s"/>
+                  <testcase classname="com.example.NameTest" name="%s"/>
+                  <testcase classname="com.example.NameTest" name="%s"/>
+                </testsuite>
+                """.formatted(first, second, third));
+        // Assign safe names in report order before any lookup can trigger getSafeName on other cases.
+        List<CaseResult> cases = result.getSuites().iterator().next().getCases();
+        assertEquals(expected, cases.stream().map(CaseResult::getSafeName).toList());
+        for (CaseResult tc : cases) {
+            assertSame(tc, result.findCorrespondingResult(tc.getId()), tc.getId());
+        }
     }
 
     @Test
