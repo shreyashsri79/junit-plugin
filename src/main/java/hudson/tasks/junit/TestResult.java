@@ -1169,18 +1169,7 @@ public final class TestResult extends MetaTabulatedResult {
                 cr.setParentAction(this.parentAction);
                 cr.setParentSuiteResult(s);
                 cr.tally();
-                String pkg = cr.getPackageName(), spkg = safe(pkg);
-                PackageResult pr = byPackage(spkg);
-                if (pr == null) {
-                    byPackages.put(spkg, pr = new PackageResult(this, pkg));
-                }
-
-                if (pr.getStartTime() == -1) {
-                    pr.setStartTime(s.getStartTime());
-                } else if (s.getStartTime() != -1) {
-                    pr.setStartTime(Math.min(pr.getStartTime(), s.getStartTime()));
-                }
-                pr.add(cr);
+                addCaseToPackage(s, cr);
             }
         }
 
@@ -1244,18 +1233,7 @@ public final class TestResult extends MetaTabulatedResult {
                     }
                 }
 
-                String pkg = cr.getPackageName(), spkg = safe(pkg);
-                PackageResult pr = byPackage(spkg);
-                if (pr == null) {
-                    byPackages.put(spkg, pr = new PackageResult(this, pkg));
-                }
-
-                if (pr.getStartTime() == -1) {
-                    pr.setStartTime(s.getStartTime());
-                } else if (s.getStartTime() != -1) {
-                    pr.setStartTime(Math.min(pr.getStartTime(), s.getStartTime()));
-                }
-                pr.add(cr);
+                addCaseToPackage(s, cr);
             }
         }
 
@@ -1272,6 +1250,29 @@ public final class TestResult extends MetaTabulatedResult {
         for (PackageResult pr : byPackages.values()) {
             pr.freeze();
         }
+    }
+
+    private void addCaseToPackage(SuiteResult s, CaseResult cr) {
+        String name = cr.getPackageName();
+        String base = safe(name);
+        String key = base;
+        PackageResult pr = byPackage(key);
+        for (int i = 2; pr != null && !name.equals(pr.getName()); i++) {
+            key = base + '_' + i;
+            pr = byPackage(key);
+        }
+        if (pr == null) {
+            pr = new PackageResult(this, name);
+            pr.setSafeName(key);
+            byPackages.put(key, pr);
+        }
+
+        if (pr.getStartTime() == -1) {
+            pr.setStartTime(s.getStartTime());
+        } else if (s.getStartTime() != -1) {
+            pr.setStartTime(Math.min(pr.getStartTime(), s.getStartTime()));
+        }
+        pr.add(cr);
     }
 
     private void addSuiteByNode(SuiteResult s) {
