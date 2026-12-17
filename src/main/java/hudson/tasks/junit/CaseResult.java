@@ -250,7 +250,7 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
            there's some odd-ball cases where testClassName is null but
            @name contains fully qualified name.
         */
-        String nameAttr = testCase.attributeValue("name");
+        String nameAttr = "testsuite".equals(testCase.getName()) ? "<init>" : testCase.attributeValue("name");
         if (testClassName == null && nameAttr != null && nameAttr.contains(".")) {
             testClassName = nameAttr.substring(0, nameAttr.lastIndexOf('.'));
             nameAttr = nameAttr.substring(nameAttr.lastIndexOf('.') + 1);

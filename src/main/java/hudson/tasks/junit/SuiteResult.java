@@ -465,7 +465,7 @@ public final class SuiteResult implements Serializable {
         Element ex = suite.element("error");
         if (ex != null) {
             // according to junit-noframes.xsl l.229, this happens when the test class failed to load
-            addCase(new CaseResult(this, suite, "<init>", stdioRetention, keepProperties, keepTestNames));
+            addCase(new CaseResult(this, suite, name, stdioRetention, keepProperties, keepTestNames));
         }
 
         // offset for start time of cases if none is case timestamp is not specified
