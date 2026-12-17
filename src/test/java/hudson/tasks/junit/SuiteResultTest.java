@@ -23,6 +23,7 @@
  */
 package hudson.tasks.junit;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -35,6 +36,7 @@ import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.io.Writer;
 import java.net.URISyntaxException;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.io.FileUtils;
@@ -479,6 +481,18 @@ class SuiteResultTest {
         CaseResult result = suiteResult.getCases().get(0);
         assertEquals(1, result.getFailCount());
         assertNotNull(result.getErrorStackTrace());
+    }
+
+    @Test
+    void suiteErrorUsesSuiteClassAndInitName() throws Exception {
+        File xml = new File(tmp, "TEST-init.xml");
+        Files.writeString(xml.toPath(), "<testsuite name='pkg.Example'><error message='x'>trace</error></testsuite>");
+
+        CaseResult result = parseOne(xml).getCases().get(0);
+        assertAll(
+                () -> assertEquals("pkg.Example", result.getClassName()),
+                () -> assertEquals("<init>", result.getName()),
+                () -> assertEquals("pkg.Example.<init>", result.getFullName()));
     }
 
     @Issue("JENKINS-6545")
