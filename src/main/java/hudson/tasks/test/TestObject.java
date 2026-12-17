@@ -383,28 +383,29 @@ public abstract class TestObject extends hudson.tasks.junit.TestObject {
      */
     protected final String uniquifyName(Collection<? extends TestObject> siblings, String base) {
         synchronized (UNIQUIFIED_NAMES) {
-            String uniquified = base;
-            Map<TestObject, Void> taken = UNIQUIFIED_NAMES.get(base);
-            if (taken == null) {
-                taken = new WeakHashMap<>();
-                UNIQUIFIED_NAMES.put(base, taken);
-            } else {
-                // Count the siblings that already took this name by probing the (usually small) set of
-                // siblings rather than copying every live object that ever took it: the latter grows with
-                // every build's results held in memory, making this quadratic when many builds are loaded.
-                int similars = 0;
-                for (TestObject sibling : siblings) {
-                    if (taken.containsKey(sibling)) {
-                        similars++;
-                    }
-                }
-                if (similars > 0) {
-                    uniquified = base + '_' + (similars + 1);
+            // A generated suffix can also be part of another sibling's base name.
+            for (int i = 1; ; i++) {
+                String candidate = i == 1 ? base : base + '_' + i;
+                Map<TestObject, Void> owners = UNIQUIFIED_NAMES.computeIfAbsent(candidate, k -> new WeakHashMap<>());
+                if (!isTakenBySibling(siblings, owners)) {
+                    owners.put(this, null);
+                    return candidate;
                 }
             }
-            taken.put(this, null);
-            return uniquified;
         }
+    }
+
+    private boolean isTakenBySibling(Collection<? extends TestObject> siblings, Map<TestObject, Void> owners) {
+        if (owners.isEmpty()) {
+            return false;
+        }
+        // Probe only siblings, since the owners can span every build held in memory.
+        for (TestObject sibling : siblings) {
+            if (sibling != this && owners.containsKey(sibling)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static final Map<String, Map<TestObject, Void>> UNIQUIFIED_NAMES = new HashMap<>();
