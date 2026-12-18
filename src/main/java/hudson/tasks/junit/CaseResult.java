@@ -1503,11 +1503,10 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
             return null;
         }
 
-        if (pr.isPassed()) {
-            return isPassed() ? null : Status.REGRESSION;
-        } else {
-            return isPassed() ? Status.FIXED : null;
+        if (isPassed()) {
+            return pr.isFailed() ? Status.FIXED : null;
         }
+        return pr.isPassed() ? Status.REGRESSION : null;
     }
 
     public void setClass(ClassResult classResult) {
