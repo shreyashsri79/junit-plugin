@@ -28,6 +28,7 @@ import hudson.tasks.test.TabulatedResult;
 import hudson.tasks.test.TestObject;
 import hudson.tasks.test.TestResult;
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import org.kohsuke.stapler.StaplerRequest2;
@@ -181,6 +182,21 @@ public final class ClassResult extends TabulatedResult implements Comparable<Cla
     @Override
     public int getSkipCount() {
         return skipCount;
+    }
+
+    @Override
+    public List<CaseResult> getFailedTests() {
+        return cases.stream().filter(CaseResult::isFailed).toList();
+    }
+
+    @Override
+    public List<CaseResult> getPassedTests() {
+        return cases.stream().filter(CaseResult::isPassed).toList();
+    }
+
+    @Override
+    public List<CaseResult> getSkippedTests() {
+        return cases.stream().filter(CaseResult::isSkipped).toList();
     }
 
     public void add(CaseResult r) {
