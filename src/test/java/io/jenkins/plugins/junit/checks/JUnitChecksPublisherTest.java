@@ -149,6 +149,29 @@ public class JUnitChecksPublisherTest {
     }
 
     @Test
+    void keepBackticksInsideStandardOutputFence() throws Exception {
+        WorkflowJob job = rule.createProject(WorkflowJob.class);
+        job.setDefinition(new CpsFlowDefinition("""
+                node {
+                  writeFile file: 'test.xml', text: '''<testsuite name="suite">
+                    <testcase classname="Example" name="fails">
+                      <failure>boom</failure>
+                      <system-out>before
+                ```
+                after</system-out>
+                    </testcase>
+                  </testsuite>'''
+                  junit 'test.xml'
+                }
+                """, true));
+
+        rule.buildAndAssertStatus(Result.UNSTABLE, job);
+
+        String text = getDetail().getOutput().orElseThrow().getText().orElseThrow();
+        assertThat(text, containsString("\n````text\nbefore\n```\nafter\n````\n"));
+    }
+
+    @Test
     @SuppressWarnings("OptionalGetWithoutIsPresent")
     void extractChecksDetailsTruncatesLongText() throws Exception {
         WorkflowJob j = rule.jenkins.createProject(WorkflowJob.class, "singleStep");
