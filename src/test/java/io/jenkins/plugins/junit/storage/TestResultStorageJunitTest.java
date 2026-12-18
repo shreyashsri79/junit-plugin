@@ -26,9 +26,11 @@ package io.jenkins.plugins.junit.storage;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.core.Is.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -55,7 +57,10 @@ import hudson.tasks.junit.TestResult;
 import hudson.tasks.junit.TestResultAction;
 import hudson.tasks.junit.TestResultSummary;
 import hudson.tasks.junit.TrendTestResultSummary;
+import hudson.tasks.test.PipelineTestDetails;
 import hudson.util.XStream2;
+import io.jenkins.plugins.checks.api.ChecksOutput;
+import io.jenkins.plugins.checks.util.CapturingChecksPublisher;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -99,7 +104,10 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 @WithJenkins
-class TestResultStorageJunitTest {
+public class TestResultStorageJunitTest {
+
+    @TestExtension("checksOnlyIncludeFailuresFromTheCurrentStep")
+    public static final CapturingChecksPublisher.Factory PUBLISHER_FACTORY = new CapturingChecksPublisher.Factory();
 
     private static final Logger LOGGER = Logger.getLogger(TestResultStorageJunitTest.class.getName());
 
@@ -118,7 +126,35 @@ class TestResultStorageJunitTest {
         LocalH2Database database = (LocalH2Database) gdc.getDatabase();
         gdc.setDatabase(new LocalH2Database(database.getPath(), true));
         JunitTestResultStorageConfiguration.get().setStorage(new Impl());
+        Impl.queriesPermitted = false;
         Impl.skippedSinceSupported = true;
+    }
+
+    @Test
+    void checksOnlyIncludeFailuresFromTheCurrentStep() throws Exception {
+        Impl.queriesPermitted = true;
+        WorkflowJob job = r.createProject(WorkflowJob.class);
+        job.setDefinition(new CpsFlowDefinition("""
+                node {
+                  for (name in ['first', 'second']) {
+                    writeFile file: 'test.xml', text: "<testsuite name='suite'>" +
+                      "<testcase classname='Example' name='$name'><failure message='$name'>boom</failure></testcase>" +
+                      "</testsuite>"
+                    junit 'test.xml'
+                  }
+                }
+                """, true));
+
+        WorkflowRun run = r.buildAndAssertStatus(Result.UNSTABLE, job);
+
+        assertEquals(2, run.getAction(TestResultAction.class).getFailCount());
+        var checks = PUBLISHER_FACTORY.getPublishedChecks();
+        assertThat(checks, hasSize(2));
+        ChecksOutput output = checks.get(1).getOutput().orElseThrow();
+        String text = output.getText().orElseThrow();
+        assertThat(text, containsString("Example.second"));
+        assertThat(text, not(containsString("Example.first")));
+        assertEquals("Example.second failed", output.getTitle().orElseThrow());
     }
 
     @Test
@@ -819,21 +855,26 @@ class TestResultStorageJunitTest {
                 public Collection<SuiteResult> getSuites() {
                     return query(connection -> {
                         try (PreparedStatement statement = connection.prepareStatement(
-                                "SELECT suite, testname, package, classname, errordetails, skipped, duration, stdout, stderr, stacktrace FROM "
-                                        + Impl.CASE_RESULTS_TABLE + " WHERE job = ? AND build = ? ORDER BY suite")) {
+                                "SELECT suite, nodeId, testname, package, classname, errordetails, skipped, duration, stdout, stderr, stacktrace FROM "
+                                        + Impl.CASE_RESULTS_TABLE + " WHERE job = ? AND build = ? ORDER BY suite, nodeId")) {
                             statement.setString(1, job);
                             statement.setInt(2, build);
                             try (ResultSet result = statement.executeQuery()) {
                                 SuiteResult suiteResult = null;
                                 TestResult parent = new TestResult(this);
-                                boolean isFirst = true;
                                 List<SuiteResult> suites = new ArrayList<>();
                                 while (result.next()) {
                                     String suiteName = result.getString("suite");
-                                    if (isFirst || !suiteResult.getName().equals(suiteName)) {
-                                        suiteResult = new SuiteResult(suiteName, null, null, null);
+                                    String nodeId = result.getString("nodeId");
+                                    if (suiteResult == null
+                                            || !suiteResult.getName().equals(suiteName)
+                                            || !Objects.equals(suiteResult.getNodeId(), nodeId)) {
+                                        PipelineTestDetails details = new PipelineTestDetails();
+                                        if (nodeId != null) {
+                                            details.setNodeId(nodeId);
+                                        }
+                                        suiteResult = new SuiteResult(suiteName, null, null, details);
                                         suites.add(suiteResult);
-                                        isFirst = false;
                                     }
                                     String resultTestName = result.getString("testname");
                                     String errorDetails = result.getString("errordetails");
@@ -964,7 +1005,7 @@ class TestResultStorageJunitTest {
                 @NonNull
                 @Override
                 public TestResult getResultByNodes(@NonNull List<String> nodeIds) {
-                    return new TestResult(this); // TODO
+                    return TestResult.of(getSuites()).getResultByNodes(nodeIds);
                 }
             };
         }
@@ -989,7 +1030,7 @@ class TestResultStorageJunitTest {
                     Connection connection = connectionSupplier.connection();
                     try (PreparedStatement statement = connection.prepareStatement(
                             "INSERT INTO " + CASE_RESULTS_TABLE
-                                    + " (job, build, suite, package, className, testName, errorDetails, skipped, duration, stdout, stderr, stacktrace) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                                    + " (job, build, suite, package, className, testName, errorDetails, skipped, duration, stdout, stderr, stacktrace, nodeId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
                         int count = 0;
                         for (SuiteResult suiteResult : result.getSuites()) {
                             for (CaseResult caseResult : suiteResult.getCases()) {
@@ -1029,6 +1070,7 @@ class TestResultStorageJunitTest {
                                 } else {
                                     statement.setNull(12, Types.VARCHAR);
                                 }
+                                statement.setString(13, suiteResult.getNodeId());
                                 statement.executeUpdate();
                                 count++;
                             }
@@ -1080,10 +1122,10 @@ class TestResultStorageJunitTest {
                 }
                 if (!exists) {
                     try (Statement statement = connection.createStatement()) {
-                        // TODO this and joined tables: nodeId, enclosingBlocks, enclosingBlockNames, etc.
+                        // TODO this and joined tables: enclosingBlocks, enclosingBlockNames, etc.
                         statement.execute(
                                 "CREATE TABLE " + CASE_RESULTS_TABLE
-                                        + "(job varchar(255), build int, suite varchar(255), package varchar(255), className varchar(255), testName varchar(255), errorDetails varchar(255), skipped varchar(255), duration numeric, stdout varchar(100000), stderr varchar(100000), stacktrace varchar(100000))");
+                                        + "(job varchar(255), build int, suite varchar(255), package varchar(255), className varchar(255), testName varchar(255), errorDetails varchar(255), skipped varchar(255), duration numeric, stdout varchar(100000), stderr varchar(100000), stacktrace varchar(100000), nodeId varchar(255))");
                     }
                 }
             }
