@@ -4,9 +4,31 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import hudson.tasks.test.TestResult;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ClassResultTest {
+
+    @Test
+    void testCasesByOutcomeMatchCounts() {
+        String className = "com.example.ExampleTest";
+        ClassResult classResult = new ClassResult(null, className);
+        CaseResult failed = new CaseResult(null, className, "testFailed", "failure", null, 0, null, null, null);
+        CaseResult passed = new CaseResult(null, className, "testPassed", null, null, 0, null, null, null);
+        CaseResult skipped = new CaseResult(null, className, "testSkipped", null, "disabled", 0, null, null, null);
+        classResult.add(failed);
+        classResult.add(passed);
+        classResult.add(skipped);
+
+        classResult.tally();
+
+        assertEquals(List.of(failed), classResult.getFailedTests());
+        assertEquals(List.of(passed), classResult.getPassedTests());
+        assertEquals(List.of(skipped), classResult.getSkippedTests());
+        assertEquals(classResult.getFailCount(), classResult.getFailedTests().size());
+        assertEquals(classResult.getPassCount(), classResult.getPassedTests().size());
+        assertEquals(classResult.getSkipCount(), classResult.getSkippedTests().size());
+    }
 
     @Test
     void testFindCorrespondingResult() {
