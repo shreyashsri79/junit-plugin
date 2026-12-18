@@ -26,6 +26,7 @@ package hudson.tasks.junit;
 
 import java.text.DecimalFormat;
 import java.text.ParseException;
+import java.util.regex.Pattern;
 
 /**
  * Parse a given time string into float.
@@ -33,6 +34,8 @@ import java.text.ParseException;
  * @author mfriedenhagen
  */
 class TimeToFloat {
+    private static final Pattern DECIMAL_COMMA = Pattern.compile("[+-]?[0-9]+,[0-9]{1,2}");
+
     private String time;
 
     public TimeToFloat(String time) {
@@ -42,7 +45,10 @@ class TimeToFloat {
     public float parse() {
         float result = 0.0f;
         if (time != null) {
-            time = time.replace(",", "");
+            if (time.indexOf(',') >= 0) {
+                // Keep treating ambiguous values like "1,234" as thousands.
+                time = DECIMAL_COMMA.matcher(time.trim()).matches() ? time.replace(',', '.') : time.replace(",", "");
+            }
             try {
                 result = Float.parseFloat(time);
             } catch (NumberFormatException e) {
