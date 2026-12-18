@@ -116,6 +116,18 @@ public class TestResultTest {
         assertEquals(5, failedCase.getFailedSince());
     }
 
+    @Test
+    void testCopyConstructorPreservesStartTimeAndSkipOldReports() {
+        TestResult original = new TestResult();
+        original.setStartTime(1704281235000L);
+        original.setSkipOldReports(true);
+
+        TestResult copy = new TestResult(original);
+
+        assertEquals(1704281235000L, copy.getStartTime());
+        assertTrue(copy.isSkipOldReports());
+    }
+
     /**
      * When  skipped test case result does not contain message attribute then the skipped xml element text is retrieved
      */
