@@ -33,6 +33,7 @@ import hudson.model.Run;
 import hudson.tasks.test.PipelineTestDetails;
 import java.io.File;
 import java.io.IOException;
+import java.io.StringWriter;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.attribute.FileTime;
@@ -45,6 +46,9 @@ import org.apache.tools.ant.DirectoryScanner;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.jvnet.hudson.test.Issue;
+import org.kohsuke.stapler.export.Flavor;
+import org.kohsuke.stapler.export.ModelBuilder;
+import org.kohsuke.stapler.export.NamedPathPruner;
 import org.xmlunit.builder.DiffBuilder;
 import org.xmlunit.diff.Diff;
 import org.xmlunit.diff.Difference;
@@ -516,6 +520,36 @@ public class TestResultTest {
         assertTrue(
                 isTwoEqual,
                 "Forgot to implement XML parsing for something? Forgot to implement XML parsing for something?");
+    }
+
+    @Test
+    void exportsFlakyFailureDetailsAsJson() throws Exception {
+        String xml = """
+                <testsuite name="FlakyTest">
+                  <testcase classname="FlakyTest" name="testRetry">
+                    <flakyFailure message="boom" type="AssertionError">
+                      <stackTrace>trace</stackTrace>
+                    </flakyFailure>
+                  </testcase>
+                </testsuite>
+                """;
+        File report = new File(tmp, "report.xml");
+        Files.writeString(report.toPath(), xml);
+        TestResult result = new TestResult();
+        result.parse(report);
+        CaseResult testCase = findCase(result, "FlakyTest.testRetry");
+
+        StringWriter writer = new StringWriter();
+        new ModelBuilder()
+                .get(CaseResult.class)
+                .writeTo(
+                        testCase,
+                        new NamedPathPruner("name,flakyFailures[message,type,stackTrace]"),
+                        Flavor.JSON.createDataWriter(testCase, writer));
+        String json = writer.toString();
+        assertTrue(json.contains("\"message\":\"boom\""), json);
+        assertTrue(json.contains("\"type\":\"AssertionError\""), json);
+        assertTrue(json.contains("\"stackTrace\":\"trace\""), json);
     }
 
     @Issue("GH-1298")
