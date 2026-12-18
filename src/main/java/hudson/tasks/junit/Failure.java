@@ -2,6 +2,7 @@ package hudson.tasks.junit;
 
 import java.io.Serializable;
 import java.util.Objects;
+import org.kohsuke.stapler.export.Exported;
 import org.kohsuke.stapler.export.ExportedBean;
 
 /**
@@ -31,22 +32,27 @@ public final class Failure implements Serializable {
         this.stderr = stderr;
     }
 
+    @Exported
     public String message() {
         return message;
     }
 
+    @Exported
     public String type() {
         return type;
     }
 
+    @Exported
     public String stackTrace() {
         return stackTrace;
     }
 
+    @Exported
     public String stdout() {
         return stdout;
     }
 
+    @Exported
     public String stderr() {
         return stderr;
     }
