@@ -296,6 +296,8 @@ public final class TestResult extends MetaTabulatedResult {
         this.keepProperties = src.keepProperties;
         this.keepTestNames = src.keepTestNames;
         this.duration = src.duration;
+        this.skipOldReports = src.skipOldReports;
+        this.startTime = src.startTime;
         if (src.suites != null) {
             this.suites = new ArrayList<SuiteResult>();
             for (SuiteResult sr : src.suites) {
