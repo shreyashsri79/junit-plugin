@@ -639,7 +639,7 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         long len = stdio.length();
         boolean keepAll = stdioRetention == StdioRetention.ALL
                 || (stdioRetention == StdioRetention.FAILED && hasFailures(results));
-        if (keepAll && len < 1024 * 1024) {
+        if (keepAll) {
             return FileUtils.readFileToString(stdio);
         }
 
