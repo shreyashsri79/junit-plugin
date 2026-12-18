@@ -209,6 +209,28 @@ public class TestResultTest {
         assertEquals(30, suite.getDuration(), 2);
     }
 
+    @Test
+    void testMergeWithMixedTimeAttributes() throws Exception {
+        File withTime = getDataFile("junit-report-time-aggregation.xml");
+        File withoutTime = getDataFile("junit-report-time-aggregation2.xml");
+        assertMergedDuration(withTime, withoutTime);
+        assertMergedDuration(withoutTime, withTime);
+    }
+
+    private void assertMergedDuration(File first, File second) throws IOException {
+        TestResult result = new TestResult();
+        result.parse(first, null);
+        result.parse(second, null);
+        result.tally();
+
+        assertEquals(1, result.getSuites().size());
+        SuiteResult suite = result.getSuite("test.fs.FileSystemTests");
+        assertEquals(6, suite.getCases().size());
+        // The explicit suite times total 100 seconds, and the other report's cases total 30.
+        assertEquals(130f, result.getDuration());
+        assertEquals(130f, suite.getDuration(), "First report: " + first.getName());
+    }
+
     @Issue("JENKINS-42438")
     @Test
     void testSuiteWithMultipleClasses() throws IOException, URISyntaxException {
