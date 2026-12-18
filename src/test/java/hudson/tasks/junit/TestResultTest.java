@@ -566,6 +566,53 @@ public class TestResultTest {
         assertEquals(new Failure("first attempt failed", "failure", "stack", null, null), failure);
     }
 
+    @Test
+    void includeFlakyAndRerunErrorsInDocumentOrder() throws Exception {
+        File report = new File(tmp, "TEST-RetryTest.xml");
+        Files.writeString(
+                report.toPath(),
+                """
+                <testsuite name="RetryTest">
+                  <testcase classname="RetryTest" name="flaky">
+                    <flakyError message="timed out" type="java.net.SocketTimeoutException">
+                      <stackTrace>flaky trace</stackTrace>
+                      <system-out>flaky output</system-out>
+                      <system-err>flaky error</system-err>
+                    </flakyError>
+                    <flakyFailure message="second attempt"/>
+                  </testcase>
+                  <testcase classname="RetryTest" name="rerun">
+                    <failure message="initial failure">initial trace</failure>
+                    <rerunFailure message="first rerun"/>
+                    <rerunError message="disconnected" type="java.io.IOException">
+                      <stackTrace>rerun trace</stackTrace>
+                      <system-out>rerun output</system-out>
+                      <system-err>rerun error</system-err>
+                    </rerunError>
+                  </testcase>
+                </testsuite>
+                """);
+        TestResult testResult = new TestResult();
+        testResult.parse(report, null);
+        testResult.tally();
+        SuiteResult suite = testResult.getSuite("RetryTest");
+
+        List<Failure> flaky = suite.getCase("RetryTest.flaky").getFlakyFailures();
+        assertEquals(2, flaky.size(), "Wrong number of flaky attempts");
+        assertEquals(
+                new Failure(
+                        "timed out", "java.net.SocketTimeoutException", "flaky trace", "flaky output", "flaky error"),
+                flaky.get(0));
+        assertEquals("second attempt", flaky.get(1).message());
+
+        List<Failure> rerun = suite.getCase("RetryTest.rerun").getRerunFailures();
+        assertEquals(2, rerun.size(), "Wrong number of rerun attempts");
+        assertEquals("first rerun", rerun.get(0).message());
+        assertEquals(
+                new Failure("disconnected", "java.io.IOException", "rerun trace", "rerun output", "rerun error"),
+                rerun.get(1));
+    }
+
     @Issue("GH-237")
     @Test
     void includeFlakyAndRerun() throws Exception {
