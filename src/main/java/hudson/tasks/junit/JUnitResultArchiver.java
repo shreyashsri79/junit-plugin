@@ -344,7 +344,7 @@ public class JUnitResultArchiver extends Recorder implements SimpleBuildStep, JU
             result = parse(task, pipelineTestDetails, testResults, build, reports, launcher, listener);
             summary = null; // see below
         } else {
-            result = new TestResult(storage.load(build.getParent().getFullName(), build.getNumber())); // irrelevant
+            result = new TestResult(storage.load(build.getParent().getFullName(), build.getNumber()));
             summary = new JUnitParser(
                             task.getParsedStdioRetention(),
                             task.isKeepProperties(),
@@ -419,8 +419,14 @@ public class JUnitResultArchiver extends Recorder implements SimpleBuildStep, JU
             if (!task.isSkipPublishingChecks()) {
                 // Build the checks now: a parallel junit step may merge into this result once the lock is released.
                 try {
+                    // External storage loads the whole build, but the summary covers just this step.
+                    TestResult checksResult = result;
+                    String nodeId = pipelineTestDetails != null ? pipelineTestDetails.getNodeId() : null;
+                    if (result.getPluggableStorage() != null && nodeId != null && summary.getFailCount() > 0) {
+                        checksResult = result.getResultByNode(nodeId);
+                    }
                     checksDetails = new JUnitChecksPublisher(
-                                    build, checksName(task, pipelineTestDetails), result, summary)
+                                    build, checksName(task, pipelineTestDetails), checksResult, summary)
                             .extractChecksDetails();
                 } catch (Exception x) {
                     Functions.printStackTrace(x, listener.error("Publishing JUnit checks failed:"));
