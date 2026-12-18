@@ -112,7 +112,14 @@ public class JUnitChecksPublisher {
     }
 
     private String codeTextFencedBlock(String body) {
-        return "\n```text\n" + body.trim() + "\n```\n";
+        int fenceLength = 3;
+        int backticks = 0;
+        for (int i = 0; i < body.length(); i++) {
+            backticks = body.charAt(i) == '`' ? backticks + 1 : 0;
+            fenceLength = Math.max(fenceLength, backticks + 1);
+        }
+        String fence = "`".repeat(fenceLength);
+        return "\n" + fence + "text\n" + body.trim() + "\n" + fence + "\n";
     }
 
     private String extractChecksTitle() {
