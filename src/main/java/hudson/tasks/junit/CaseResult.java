@@ -293,8 +293,14 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         }
         this.properties = properties;
         this.keepTestNames = keepTestNames;
-        this.flakyFailures = parseFlakyFailures(testCase);
-        this.rerunFailures = parseRerunFailures(testCase);
+        this.flakyFailures = new ArrayList<>();
+        this.rerunFailures = new ArrayList<>();
+        for (Element attempt : testCase.elements()) {
+            switch (attempt.getName()) {
+                case "flakyFailure", "flakyError" -> flakyFailures.add(parseAttempt(attempt));
+                case "rerunFailure", "rerunError" -> rerunFailures.add(parseAttempt(attempt));
+            }
+        }
     }
 
     public CaseResult(CaseResult src) {
@@ -352,36 +358,13 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         return Math.min(365.0f * 24 * 60 * 60, Math.max(0.0f, d));
     }
 
-    private static List<Failure> parseFlakyFailures(Element testCase) {
-        List<Failure> failures = new ArrayList<>();
-        List<Element> flakyFailuresElements = testCase.elements("flakyFailure");
-        if (flakyFailuresElements != null) {
-            for (Element flakyFailuresElement : flakyFailuresElements) {
-                String message = flakyFailuresElement.attributeValue("message");
-                String type = flakyFailuresElement.attributeValue("type");
-                String stackTrace = flakyFailuresElement.elementText("stackTrace");
-                String stdout = flakyFailuresElement.elementText("system-out");
-                String stderr = flakyFailuresElement.elementText("system-err");
-                failures.add(new Failure(message, type, stackTrace, stdout, stderr));
-            }
-        }
-        return failures;
-    }
-
-    private static List<Failure> parseRerunFailures(Element testCase) {
-        List<Failure> rerunFailures = new ArrayList<>();
-        List<Element> rerunFailureElements = testCase.elements("rerunFailure");
-        if (rerunFailureElements != null) {
-            for (Element rerunFailureElement : rerunFailureElements) {
-                String message = rerunFailureElement.attributeValue("message");
-                String type = rerunFailureElement.attributeValue("type");
-                String stackTrace = rerunFailureElement.elementText("stackTrace");
-                String stdout = rerunFailureElement.elementText("system-out");
-                String stderr = rerunFailureElement.elementText("system-err");
-                rerunFailures.add(new Failure(message, type, stackTrace, stdout, stderr));
-            }
-        }
-        return rerunFailures;
+    private static Failure parseAttempt(Element attempt) {
+        return new Failure(
+                attempt.attributeValue("message"),
+                attempt.attributeValue("type"),
+                attempt.elementText("stackTrace"),
+                attempt.elementText("system-out"),
+                attempt.elementText("system-err"));
     }
 
     static CaseResult parse(SuiteResult parent, final XMLStreamReader reader, String context, String ver)
