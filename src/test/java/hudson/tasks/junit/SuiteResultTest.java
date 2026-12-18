@@ -23,6 +23,7 @@
  */
 package hudson.tasks.junit;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -35,6 +36,7 @@ import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.io.Writer;
 import java.net.URISyntaxException;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.io.FileUtils;
@@ -450,6 +452,20 @@ class SuiteResultTest {
         } finally {
             data.delete();
         }
+    }
+
+    @Test
+    void retainOneMiBOfSurefireOutputForFailedSuite() throws Exception {
+        File report = new File(tmp, "TEST-x.xml");
+        Files.writeString(
+                report.toPath(),
+                "<testsuite name='x'><testcase name='x' classname='x'><failure>oops</failure></testcase></testsuite>");
+        String output = "x".repeat(1024 * 1024);
+        Files.writeString(tmp.toPath().resolve("x-output.txt"), output);
+
+        assertAll(
+                () -> assertEquals(output.length(), parseOne(report, StdioRetention.ALL).getStdout().length()),
+                () -> assertEquals(output.length(), parseOne(report, StdioRetention.FAILED).getStdout().length()));
     }
 
     @Issue("JENKINS-71139")
