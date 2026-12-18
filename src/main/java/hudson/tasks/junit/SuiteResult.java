@@ -547,13 +547,17 @@ public final class SuiteResult implements Serializable {
     }
 
     public void addCase(CaseResult cr) {
-        cases.add(cr);
-        casesByName().put(cr.getTransformedFullDisplayName(), cr);
+        addCaseWithoutDuration(cr);
 
         // if suite time was not specified use sum of the cases' times
         if (!hasTimeAttr()) {
             duration += cr.getDuration();
         }
+    }
+
+    private void addCaseWithoutDuration(CaseResult cr) {
+        cases.add(cr);
+        casesByName().put(cr.getTransformedFullDisplayName(), cr);
     }
 
     /**
@@ -813,16 +817,10 @@ public final class SuiteResult implements Serializable {
      * @param sr the SuiteResult to merge into this one
      */
     public void merge(SuiteResult sr) {
-        if (sr.hasTimeAttr() ^ hasTimeAttr()) {
-            LOGGER.warning(
-                    "Merging of suiteresults with incompatible time attribute may lead to incorrect durations in reports.( "
-                            + getFile() + ", " + sr.getFile() + ")");
-        }
-        if (hasTimeAttr()) {
-            duration += sr.getDuration();
-        }
+        // Each suite already accounts for its own time attribute or the sum of its case durations.
+        duration += sr.getDuration();
         for (CaseResult cr : sr.getCases()) {
-            addCase(cr);
+            addCaseWithoutDuration(cr);
             cr.replaceParent(this);
         }
     }
