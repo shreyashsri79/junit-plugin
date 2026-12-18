@@ -629,6 +629,28 @@ class SuiteResultTest {
     }
 
     @Test
+    void testDecimalCommaAndThousandsSeparators() throws Exception {
+        File xml = new File(tmp, "TEST-commas.xml");
+        FileUtils.writeStringToFile(xml, """
+                <testsuite name="suite" time="0,5">
+                    <testcase name="decimal" classname="Example" time="0,25"/>
+                    <testcase name="grouped" classname="Example" time="1,234"/>
+                    <testcase name="fractional" classname="Example" time="1,234.5"/>
+                    <testcase name="multiple" classname="Example" time="1,234,567"/>
+                </testsuite>
+                """, "UTF-8");
+
+        SuiteResult suite = parseOne(xml);
+        List<CaseResult> cases = suite.getCases();
+        assertAll(
+                () -> assertEquals(0.5f, suite.getDuration()),
+                () -> assertEquals(0.25f, cases.get(0).getDuration()),
+                () -> assertEquals(1234f, cases.get(1).getDuration()),
+                () -> assertEquals(1234.5f, cases.get(2).getDuration()),
+                () -> assertEquals(1234567f, cases.get(3).getDuration()));
+    }
+
+    @Test
     void testNaNDurations() throws Exception {
         File xml = new File(tmp, "TEST-nan.xml");
         FileUtils.writeStringToFile(xml, """
