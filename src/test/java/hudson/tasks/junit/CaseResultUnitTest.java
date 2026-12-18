@@ -136,6 +136,33 @@ class CaseResultUnitTest {
     }
 
     @Test
+    void skippedPreviousResultIsNeitherARegressionNorAFix() {
+        SuiteResult suite = new SuiteResult("suite", null, null, null);
+        CaseResult skipped = new CaseResult(null, "Klass", "test", null, "skip", 0f, null, null, null);
+        suite.setParent(new TestResult(new FakeTestResultImpl() {
+            @Override
+            public boolean supportsPreviousCaseResultLookup() {
+                return true;
+            }
+
+            @Override
+            public Optional<CaseResult> getPreviousCaseResult(@NonNull CaseResult queried) {
+                return Optional.of(skipped);
+            }
+
+            @Override
+            public TestResult getPreviousResult() {
+                return fail("should use the storage fast path");
+            }
+        }));
+
+        CaseResult failed = new CaseResult(suite, "Klass", "test", "boom", null, 1f, null, null, null);
+        CaseResult passed = new CaseResult(suite, "Klass", "test", null, null, 1f, null, null, null);
+        assertNull(failed.getCondition());
+        assertNull(passed.getCondition());
+    }
+
+    @Test
     void regressionAndFixedCountsOnlyLookUpPreviousResultWhenStatusAllows() {
         SuiteResult suite = new SuiteResult("suite", null, null, null);
         CaseResult passed = new CaseResult(suite, "Klass", "passed", null, null, 1f, null, null, null);
