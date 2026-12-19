@@ -449,9 +449,9 @@ public class History {
         double domain = maxDuration - minDuration;
         double step = domain / buckets;
         for (HistoryTestResultSummary h : history) {
-            int idx = (int) Math.round((h.getDuration() - minDuration) / step);
-            int idx2 = Math.max(0, Math.min(idx, lrY.length - 1));
-            lrY[idx2]++;
+            // Each bucket includes its lower edge. The last bucket also includes the maximum.
+            int idx = domain > 0 ? (int) ((h.getDuration() - minDuration) * buckets / domain) : 0;
+            lrY[Math.max(0, Math.min(idx, buckets - 1))]++;
         }
         for (int i = 0; i < lrY.length; ++i) {
             lrX[i] = minDuration + step * (i + 0.5);
