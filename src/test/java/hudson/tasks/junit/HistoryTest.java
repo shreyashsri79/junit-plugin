@@ -28,11 +28,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
 import hudson.model.Project;
 import hudson.model.Result;
+import io.jenkins.plugins.junit.storage.TestResultImpl;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import org.htmlunit.AlertHandler;
@@ -47,6 +51,8 @@ import org.jvnet.hudson.test.Issue;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 import org.jvnet.hudson.test.recipes.LocalData;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @WithJenkins
 class HistoryTest {
@@ -70,6 +76,28 @@ class HistoryTest {
         }
         assertNotNull(theProject, "We should have a project named " + PROJECT_NAME);
         project = (FreeStyleProject) theProject;
+    }
+
+    @LocalData
+    @Test
+    void durationDistributionCountsBuildsInTheContainingBucket() {
+        TestResultImpl storage = mock(TestResultImpl.class);
+        when(storage.getHistorySummary(0))
+                .thenReturn(Arrays.asList(
+                        new HistoryTestResultSummary(project.getBuildByNumber(11), 51f, 0, 0, 1),
+                        new HistoryTestResultSummary(project.getBuildByNumber(10), 2f, 0, 0, 1),
+                        new HistoryTestResultSummary(project.getBuildByNumber(9), 1.75f, 0, 0, 1),
+                        new HistoryTestResultSummary(project.getBuildByNumber(8), 1f, 0, 0, 1)));
+
+        History history = new TestResult(storage).getHistory();
+        String json = history.retrieveHistorySummary(0, 4).getTrendChartJson();
+        JsonNode buckets = new ObjectMapper().readTree(json).at("/distribution/series/0/data");
+
+        // One-second buckets from 1 to 51. Both 1 and 1.75 belong in the bar centered at 1.5.
+        assertEquals(1.5, buckets.get(0).get(0).asDouble());
+        assertEquals(2, buckets.get(0).get(1).asInt());
+        assertEquals(1, buckets.get(1).get(1).asInt());
+        assertEquals(1, buckets.get(49).get(1).asInt());
     }
 
     @LocalData
