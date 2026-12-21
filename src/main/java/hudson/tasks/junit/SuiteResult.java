@@ -25,6 +25,7 @@ package hudson.tasks.junit;
 
 import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
+import hudson.Util;
 import hudson.tasks.test.PipelineTestDetails;
 import hudson.tasks.test.TestObject;
 import hudson.util.io.ParserConfigurator;
@@ -457,8 +458,9 @@ public final class SuiteResult implements Serializable {
             this.startTime = -1;
         }
 
-        // check for test suite time attribute
-        if ((this.time = suite.attributeValue("time")) != null) {
+        // A blank suite time, like an omitted one, leaves addCase to sum the case durations.
+        this.time = Util.fixEmptyAndTrim(suite.attributeValue("time"));
+        if (hasTimeAttr()) {
             duration = Math.max(0.0f, Math.min(365 * 24 * 60 * 60, new TimeToFloat(this.time).parse()));
         }
 
