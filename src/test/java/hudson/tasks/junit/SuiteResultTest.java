@@ -505,6 +505,33 @@ class SuiteResultTest {
     }
 
     @Test
+    void blankSuiteTimeUsesCaseDurations() throws Exception {
+        File xml = new File(tmp, "suite-times.xml");
+        FileUtils.writeStringToFile(
+                xml,
+                """
+                <testsuites>
+                  <testsuite name="empty" time="">
+                    <testcase name="first" time="1.25"/>
+                    <testcase name="second" time="2.5"/>
+                  </testsuite>
+                  <testsuite name="blank" time="   ">
+                    <testcase name="third" time="4"/>
+                  </testsuite>
+                  <testsuite name="zero" time="0">
+                    <testcase name="fourth" time="5"/>
+                  </testsuite>
+                </testsuites>
+                """,
+                "UTF-8");
+
+        List<SuiteResult> suites = parseSuites(xml);
+        assertEquals(3.75f, suites.get(0).getDuration());
+        assertEquals(4.0f, suites.get(1).getDuration());
+        assertEquals(0.0f, suites.get(2).getDuration());
+    }
+
+    @Test
     void testTestParseTimeMethod() {
         // Tests parseTime() with various valid and invalid datetimes
         SuiteResult emptyResult = new SuiteResult("Test parseTime", "", "", null);
