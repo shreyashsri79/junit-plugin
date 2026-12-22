@@ -317,8 +317,7 @@ public abstract class AbstractTestResultAction<T extends AbstractTestResultActio
     public TestResult findPreviousCorresponding(TestResult test) {
         T previousResult = getPreviousResult();
         if (previousResult != null) {
-            TestResult testResult = (TestResult) getResult();
-            return testResult.findCorrespondingResult(test.getId());
+            return previousResult.findCorrespondingResult(test.getId());
         }
 
         return null;
